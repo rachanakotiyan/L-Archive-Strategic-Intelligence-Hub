@@ -41,13 +41,10 @@ The platform was engineered as an integrated, full-stack Python ecosystem:
 
 ## **Project Structure**
 
-* dashboard.py – The main controller; launches the Plotly Dash UI and displays visual outputs.  
-* hotspot\_clustering.py – Executes the spatial AI hotspot detection model.  
-* network\_analysis.py – Builds and saves the criminal network centrality graph.  
-* nlp\_mo\_extraction.py – Extracts MO keywords from unstructured narratives.  
-* predictive\_risk\_model.py – Trains, evaluates, and saves the Random Forest prediction model.  
-* chicago\_crime\_analytics.db – The unified SQLite database used by the AI engine.  
-* chicago\_crimes.csv & 01\_District\_wise\_crimes\_committed\_IPC\_2001\_2012.csv – Reference data sources.  
+* app/dashboard.py – Launches the Plotly Dash user interface.  
+* scripts/ – Data-processing, AI analysis, network, NLP, and model-training entry points.  
+* data/ – SQLite database and source CSV files.  
+* models/ – Serialized predictive model and label encoder.  
 * requirements.txt – Core Python dependencies.
 
 ## **Setup & Installation**
@@ -69,16 +66,16 @@ Ensure the chicago\_crime\_analytics.db SQLite database file is present in your 
 
 Before launching the dashboard, execute the analysis scripts in this exact order to process the data, train the models, and populate the database:
 
-python hotspot\_clustering.py  
-python network\_analysis.py  
-python nlp\_mo\_extraction.py  
-python predictive\_risk\_model.py
+python scripts/hotspot\_clustering.py  
+python scripts/network\_analysis.py  
+python scripts/nlp\_mo\_extraction.py  
+python scripts/predictive\_risk\_model.py
 
 ## **Launching the Dashboard**
 
 Once the AI pipeline has finished generating insights, start the web application:
 
-python dashboard.py
+python app/dashboard.py
 
 Open the local URL shown in your terminal (usually http://127.0.0.1:8050/) in your browser to view the live dashboard.
 

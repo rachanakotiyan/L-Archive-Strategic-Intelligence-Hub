@@ -1,5 +1,11 @@
 # Ignore the massive datasets and databases
 *.csv
+*.db
+*.pkl
+
+# Ignore local Python environments
+.venv/
+venv/
 
 
 # Ignore Python cache files
