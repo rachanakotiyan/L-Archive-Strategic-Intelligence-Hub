@@ -15,6 +15,7 @@ python lar.py fetch      # real data from data.cityofchicago.org (optionally set
 python lar.py db         # clean + load into SQLite, prints a data-quality report
 python lar.py analyze    # density hotspots, offence keywords, pattern network
 python lar.py train      # violent-incident rate model -> models/, held-out metrics -> models/metrics.json
+python lar.py experiment # compares geography/resolution/features vs the baseline (a few minutes)
 python lar.py run        # http://127.0.0.1:8050
 ```
 Works on Windows/macOS/Linux (`make <cmd>` is an optional shortcut on macOS/Linux).
@@ -50,6 +51,12 @@ data/{raw,db,sample}/   models/   tests/   docs/
   not absolute probabilities. Read the metrics before trusting any output.
 - **Hotspots:** 250 m grid density over the last year, merged with DBSCAN; the number of hotspots is
   found from the data. Each has a time-of-day profile.
+
+## Phase 2b: which forecast is worth showing?
+`python lar.py experiment` tests districts / community areas / beats at hourly, 6-hour and daily
+resolution, with base and extended features, on a held-out recent window. Each row reports skill over
+the historical-average baseline with a 95% bootstrap interval, so noise is not mistaken for signal.
+Results are saved to `models/experiment_results.csv`.
 
 ## Limitations
 Historical police records reflect where crime was *recorded*, which can encode enforcement bias.

@@ -52,7 +52,10 @@ def generate(n: int = 60_000, seed: int = 7, start="2022-01-01", end="2024-12-31
 
     desc = [rng.choice(CRIMES[t][2]) for t in types]
     loc = [rng.choice(CRIMES[t][3]) for t in types]
+    beats = districts * 100 + rng.integers(1, 6, n)
+    areas = (districts * 3 + rng.integers(0, 3, n)) % 77 + 1
     return pd.DataFrame({
+        "Beat": beats, "Community Area": areas,
         "ID": np.arange(20_000_000, 20_000_000 + n), "Case Number": [f"SYN{i:07d}" for i in range(n)],
         "Date": ts.strftime("%m/%d/%Y %I:%M:%S %p"), "Primary Type": types, "Description": desc,
         "Location Description": loc, "Arrest": rng.random(n) < 0.15, "Domestic": rng.random(n) < 0.12,

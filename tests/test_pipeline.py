@@ -87,3 +87,37 @@ def test_analysis_model_and_forecaster(built, monkeypatch, tmp_path):
     assert r["expected_incidents"] >= 0 and 0 <= r["prob_at_least_one"] <= 1 and r["level"] in {"LOW", "ELEVATED", "HIGH"}
     hm = f.heatmap(4, 6)
     assert hm.shape == (len(f.districts), 24) and np.isfinite(hm.to_numpy()).all()
+
+
+def test_skill_ci_is_zero_when_model_equals_baseline():
+    from larchive.analysis import experiment
+    rng = np.random.default_rng(0)
+    y = rng.poisson(0.5, 2000).astype(float)
+    mu = np.full(2000, 0.5)
+    dates = np.repeat(np.arange(20), 100)
+    skill, lo, hi = experiment.skill_ci(y, mu, mu, dates)
+    assert abs(skill) < 1e-9 and lo <= 0 <= hi
+    assert experiment.verdict(0.0, lo) == "no gain"
+
+
+def test_extended_features_do_not_leak():
+    from larchive.analysis import experiment
+    slots = pd.date_range("2024-01-01", periods=24 * 30, freq="h")
+    grid = pd.DataFrame({"unit": 1, "slot": slots, "n_all": 1, "n_violent": 0.0})
+    spike = grid.slot.dt.date == pd.Timestamp("2024-01-15").date()
+    grid.loc[spike, "n_violent"] = 5.0
+    f = experiment.add_features(grid, {1: 0}, 1, True)
+    same_day = f[f.slot.dt.floor("D") == "2024-01-15"]
+    assert same_day["r3"].max() == 0 and same_day["v7"].max() == 0     # own-day spike invisible
+    assert f[f.slot.dt.floor("D") == "2024-01-22"]["lw"].min() == 5.0   # visible exactly a week later
+
+
+def test_experiment_runs_on_small_synthetic():
+    from larchive.analysis import experiment
+    raw = synthetic.generate(8000, start="2024-01-01", end="2024-06-30")
+    df, _ = build_db.clean(raw)
+    res = experiment.run_experiments(df, [("district", "6h"), ("beat", "1D")], config.HIGH_RISK_CRIMES,
+                                     test_days=30, min_incidents={"district": 50, "beat": 20}, log=lambda *_: None)
+    assert len(res) == 4 and set(res["verdict"]) <= {"USEFUL", "marginal", "no gain", "worse"}
+    assert (res["cap_model"] > res["cap_random"]).all()
+    assert "skill" in experiment.format_table(res)

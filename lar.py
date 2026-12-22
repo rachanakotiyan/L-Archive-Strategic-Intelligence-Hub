@@ -1,6 +1,6 @@
 """Cross-platform task runner (works on Windows, macOS, Linux; no `make` needed).
 
-    python lar.py setup | fetch | sample | db | analyze | train | run | demo | test | clean
+    python lar.py setup | fetch | sample | db | analyze | train | experiment | run | demo | test | clean
 Extra arguments are passed through, e.g.:  python lar.py fetch --since 2023-01-01 --max-rows 200000
 """
 import runpy
@@ -19,6 +19,7 @@ MODULES = {
     "keywords": "larchive.analysis.keywords",
     "patterns": "larchive.analysis.patterns",
     "train": "larchive.analysis.risk_model",
+    "experiment": "larchive.analysis.experiment",
     "run": "larchive.dashboard.app",
 }
 ANALYZE = ["hotspots", "keywords", "patterns"]
