@@ -3,20 +3,22 @@
 Spatiotemporal crime analytics and risk forecasting on **real Chicago open data**
 (City of Chicago "Crimes - 2001 to Present"). Python, SQLite, scikit-learn, Dash.
 
-> Status: rebuild in progress. **Phase 1 (data foundation) done.** Next: Phase 2 (model),
-> Phase 3 (UI), Phase 4 (Docker, auth hooks, production hardening).
+> Status: rebuild in progress. **Phases 1 (data) and 2 (model) done.** Next: Phase 3 (UI),
+> Phase 4 (Docker, auth hooks, production hardening).
 
 ## Quick start
 ```bash
-python -m venv .venv && source .venv/bin/activate
-make setup
-make fetch      # real data from data.cityofchicago.org (optionally set SOCRATA_APP_TOKEN)
-make db         # clean + load into SQLite, prints a data-quality report
-make analyze    # hotspots, offence keywords, pattern network
-make train      # risk model -> models/, metrics -> models/metrics.json
-make run        # http://127.0.0.1:8050
+python -m venv .venv
+# Windows: .venv\Scripts\activate     macOS/Linux: source .venv/bin/activate
+python lar.py setup
+python lar.py fetch      # real data from data.cityofchicago.org (optionally set SOCRATA_APP_TOKEN)
+python lar.py db         # clean + load into SQLite, prints a data-quality report
+python lar.py analyze    # density hotspots, offence keywords, pattern network
+python lar.py train      # violent-incident rate model -> models/, held-out metrics -> models/metrics.json
+python lar.py run        # http://127.0.0.1:8050
 ```
-Offline smoke test with **synthetic, non-real** data: `make demo`. Never report results from it.
+Works on Windows/macOS/Linux (`make <cmd>` is an optional shortcut on macOS/Linux).
+Offline smoke test with **synthetic, non-real** data: `python lar.py demo`. Never report results from it.
 
 ## Layout
 ```
@@ -25,6 +27,7 @@ src/larchive/
   db.py              SQLite helpers
   data/              fetch.py (portal -> CSV), build_db.py (clean -> SQLite), synthetic.py (test data)
   analysis/          hotspots.py, keywords.py, patterns.py, risk_model.py
+  forecast.py        RiskForecaster: serving layer used by the dashboard (and a future API)
   dashboard/app.py   Dash app (gunicorn target: larchive.dashboard.app:server)
 data/{raw,db,sample}/   models/   tests/   docs/
 ```
@@ -34,6 +37,19 @@ data/{raw,db,sample}/   models/   tests/   docs/
 - Named suspect/victim network removed. The network now links districts, offence types and location types only.
 - Dashboard metrics are read from `models/metrics.json` instead of being hardcoded.
 - Map plots a random 20k-point sample so it stays responsive on large data.
+
+## The model (Phase 2)
+- **Target:** expected number of violent incidents per district per hour (Poisson gradient boosting),
+  trained on every district-hour including quiet ones. The prototype only saw crimes that had already
+  happened, so it could not estimate risk.
+- **Features:** district, hour, weekday, month, plus trailing 7/28-day activity levels (past days only).
+- **Evaluation:** time-based. Trained on the past, tested on the last 60 days, compared with a
+  historical-average baseline. `python lar.py train` prints skill vs baseline, and how many violent
+  incidents fall in the top-5 districts per 6-hour shift vs the baseline and random choice.
+- **Risk levels** (LOW / ELEVATED / HIGH) are percentiles of the city's own predicted rates,
+  not absolute probabilities. Read the metrics before trusting any output.
+- **Hotspots:** 250 m grid density over the last year, merged with DBSCAN; the number of hotspots is
+  found from the data. Each has a time-of-day profile.
 
 ## Limitations
 Historical police records reflect where crime was *recorded*, which can encode enforcement bias.

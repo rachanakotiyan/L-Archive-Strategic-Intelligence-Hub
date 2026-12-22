@@ -35,7 +35,8 @@ def main() -> None:
         return
     cmd, args = sys.argv[1], sys.argv[2:]
     if cmd == "setup":
-        subprocess.check_call([sys.executable, "-m", "pip", "install", "-r", str(ROOT / "requirements.txt")])
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "--default-timeout=120", "--retries=10",
+                               "-r", str(ROOT / "requirements.txt")])
     elif cmd == "analyze":
         for m in ANALYZE:
             mod(m, [])

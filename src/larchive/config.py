@@ -37,5 +37,14 @@ HIGH_RISK_CRIMES = [
     "ARSON", "OFFENSE INVOLVING CHILDREN", "INTIMIDATION",
 ]
 
+# --- Phase 2: forecasting / hotspot settings ---
+TEST_DAYS = 60                 # most recent days held out for honest evaluation
+TOP_K_DISTRICTS = 5            # "patrol the top-k districts per shift" metric
+MIN_DISTRICT_INCIDENTS = 500   # ignore stray district codes with almost no data
+HOTSPOT_CELL_M = 250           # grid cell size for density hotspots (metres)
+HOTSPOT_PERCENTILE = 95        # cells above this density percentile are "hot"
+HOTSPOT_RECENT_DAYS = 365      # density measured over this recent window
+MIN_HOTSPOT_CELLS = 3          # smaller clumps are treated as noise
+
 for _d in (RAW_DIR, DB_DIR, SAMPLE_DIR, MODELS_DIR):
     _d.mkdir(parents=True, exist_ok=True)

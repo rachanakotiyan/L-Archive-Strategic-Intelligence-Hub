@@ -26,7 +26,7 @@ COLUMN_MAP = {
     "community_area": "community_area", "latitude": "latitude", "longitude": "longitude",
 }
 DERIVED_TABLES = [
-    "ai_hotspot_insights", "hotspot_centers", "crime_type_keywords",
+    "ai_hotspot_insights", "hotspot_centers", "hotspot_summary", "hotspot_hourly", "crime_type_keywords",
     "network_nodes", "network_edges",
 ]
 
