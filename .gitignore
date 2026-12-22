@@ -1,14 +1,14 @@
-# Ignore the massive datasets and databases
-*.csv
-*.db
-*.pkl
-
-# Ignore local Python environments
-.venv/
-venv/
-
-
-# Ignore Python cache files
+# Large/regenerable data: rebuild with `make fetch && make db`
+data/raw/*
+data/db/*
+models/*.joblib
+models/*.json
+!data/raw/.gitkeep
+!data/db/.gitkeep
+!models/.gitkeep
 __pycache__/
 *.pyc
-
+.venv/
+env/
+.env
+data/sample/*.csv
