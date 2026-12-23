@@ -160,7 +160,7 @@ def test_dashboard_builds_and_serves(built, monkeypatch, tmp_path):
 
     store = DataStore(db)
     f = RiskForecaster.load(tmp_path / "m.joblib")
-    for build in (pages.overview, pages.hotspots, pages.emerging, pages.patterns):
+    for build in (pages.landing, pages.overview, pages.hotspots, pages.emerging, pages.patterns):
         assert build(store) is not None
     assert pages.typical(store, f) is not None
     assert pages.diagnostics(store, json.loads((tmp_path / "m.json").read_text()), None) is not None

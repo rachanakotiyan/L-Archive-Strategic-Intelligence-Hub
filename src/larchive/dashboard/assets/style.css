@@ -94,9 +94,50 @@ ul.plain { margin: 0; padding-left: 18px; color: #c9ccd1; } ul.plain li { margin
 .rc-slider-handle { border-color: var(--red) !important; background: var(--bg) !important; }
 .rc-slider-mark-text { color: var(--muted) !important; font-family: var(--font); font-size: 11px; }
 
-@media (max-width: 1100px) { .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g21, .g2 { grid-template-columns: 1fr; } .filters { grid-template-columns: 1fr; } }
+/* landing page */
+.app.is-landing { grid-template-columns: 1fr; }
+.app.is-landing .sidebar { display: none; }
+.app.is-landing .main { max-width: 1120px; margin: 0 auto; width: 100%; padding: 56px 28px 40px; }
+
+.landing { display: flex; flex-direction: column; gap: 44px; min-height: calc(100vh - 96px); }
+.hero { padding: 36px 0 32px; border-bottom: 1px solid var(--line); }
+.hero-eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 10.5px; letter-spacing: 2.6px; color: var(--muted); margin-bottom: 18px; }
+.hero-title { margin: 0; font-size: clamp(38px, 6vw, 58px); letter-spacing: 10px; font-weight: 700; color: var(--red); text-shadow: 0 0 26px rgba(231, 76, 60, .35); line-height: 1.05; }
+.hero-sub { font-size: 12px; letter-spacing: 4.5px; color: var(--muted); margin-top: 8px; }
+.hero-lead { max-width: 62ch; color: #c9ccd1; font-size: 14.5px; line-height: 1.65; margin: 22px 0 26px; }
+
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 34px; }
+.btn { display: inline-flex; align-items: center; padding: 11px 22px; font-size: 11.5px; letter-spacing: 2.2px; border-radius: 3px; border: 1px solid var(--line); transition: border-color .15s, background .15s, color .15s; }
+.btn-primary { background: var(--red-dim); border-color: var(--red); color: #fff; box-shadow: 0 0 18px rgba(231, 76, 60, .2); }
+.btn-primary:hover { background: var(--red); }
+.btn-ghost { background: var(--panel); color: #c9ccd1; }
+.btn-ghost:hover { border-color: var(--red); color: var(--text); }
+
+.hero-stats { display: flex; flex-wrap: wrap; gap: 28px 44px; padding-top: 20px; border-top: 1px solid var(--line-soft); }
+.hero-stats > div { display: flex; flex-direction: column; gap: 4px; }
+.stat-k { font-size: 10px; letter-spacing: 2.2px; color: var(--muted); }
+.stat-v { font-size: 15px; letter-spacing: 1px; color: var(--text); font-weight: 600; }
+
+.section-label { font-size: 10.5px; letter-spacing: 2.8px; color: var(--red); margin-bottom: 14px; }
+.mod-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.mod-card { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 18px 20px; box-shadow: var(--glow); transition: border-color .15s, background .15s; }
+.mod-card:hover { border-color: var(--red); background: var(--panel-2); }
+.mod-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.mod-num { font-size: 11px; letter-spacing: 2px; color: var(--red); }
+.mod-arrow { color: var(--muted); font-size: 13px; transition: color .15s, transform .15s; }
+.mod-card:hover .mod-arrow { color: var(--red); transform: translateX(3px); }
+.mod-title { font-size: 13.5px; letter-spacing: 2px; text-transform: uppercase; color: var(--text); font-weight: 600; margin-bottom: 8px; }
+.mod-desc { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.55; }
+
+.landing-foot { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line-soft); font-size: 10px; letter-spacing: 2px; color: var(--muted); text-align: center; }
+.card-foot-link { margin-top: 6px; }
+.inline-link { color: var(--red); font-size: 11.5px; letter-spacing: 1.2px; }
+.inline-link:hover { text-decoration: underline; }
+
+@media (max-width: 1100px) { .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g21, .g2 { grid-template-columns: 1fr; } .filters { grid-template-columns: 1fr; } .mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 800px) {
   .app { grid-template-columns: 1fr; } .sidebar { position: static; height: auto; padding: 16px; }
   .nav { flex-direction: row; flex-wrap: wrap; gap: 6px; } .nav-link { border: 1px solid var(--line); }
   .side-foot { display: none; } .main { padding: 20px 16px 40px; } .g4 { grid-template-columns: 1fr; }
+  .mod-grid { grid-template-columns: 1fr; } .app.is-landing .main { padding: 32px 18px 28px; }
 }

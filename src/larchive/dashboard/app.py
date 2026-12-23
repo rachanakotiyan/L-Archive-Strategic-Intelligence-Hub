@@ -39,11 +39,13 @@ def create_app(store: DataStore | None = None, forecaster=None, metrics=None, ex
     app = dash.Dash(__name__, assets_folder=str(Path(__file__).parent / "assets"),
                     suppress_callback_exceptions=True, title="L-Archive · Strategic Intelligence Hub",
                     update_title=None)
-    app.layout = html.Div(className="app", children=[
+    app.layout = html.Div(id="app-shell", className="app is-landing", children=[
         dcc.Location(id="url"),
         html.Aside(className="sidebar", children=[
-            html.Div(className="brand", children=[html.Span("L-ARCHIVE", className="brand-name"),
-                                                  html.Span("STRATEGIC INTELLIGENCE HUB", className="brand-sub")]),
+            dcc.Link(href="/", className="brand", children=[
+                html.Span("L-ARCHIVE", className="brand-name"),
+                html.Span("STRATEGIC INTELLIGENCE HUB", className="brand-sub"),
+            ]),
             html.Nav(id="nav", className="nav"),
             html.Div(className="side-foot", children=[
                 html.Div(className="status", children=[html.Span(className="dot"), f"DATA THROUGH {store.last_day:%Y-%m-%d}"]),

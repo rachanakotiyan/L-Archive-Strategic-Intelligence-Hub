@@ -10,9 +10,59 @@ from larchive.reference import COMMUNITY_AREAS, area_name
 from . import figures as F
 
 GRAPH = {"displayModeBar": False}
-NAV = [("/", "Overview"), ("/hotspots", "Hotspots"), ("/typical", "Typical Risk"),
+NAV = [("/overview", "Overview"), ("/hotspots", "Hotspots"), ("/typical", "Typical Risk"),
        ("/emerging", "Emerging Activity"), ("/patterns", "Patterns"), ("/diagnostics", "Diagnostics")]
 DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+MODULES = [
+    ("01", "/overview", "Overview", "30-day KPIs vs prior period, busiest areas, crime mix, and 52-week trend."),
+    ("02", "/hotspots", "Hotspots", "Interactive density-cluster map with period, crime-type, and hour filters plus 24h profiles."),
+    ("03", "/typical", "Typical Risk", "Historical weekday × hour heatmaps, busiest areas, and experimental district model estimate."),
+    ("04", "/emerging", "Emerging Activity", "Poisson anomaly test across 77 areas, corrected for multiple comparisons."),
+    ("05", "/patterns", "Patterns", "District–offence–location network graph, hourly crime shares, and TF-IDF terms."),
+    ("06", "/diagnostics", "Diagnostics", "Held-out model metrics, calibration curve, experiment CIs, and limitations."),
+]
+
+
+# ------------------------------------------------------------------ landing
+def landing(store):
+    k = store.kpis(30)
+    first = str(store.meta.iloc[0]["first_incident"])[:10] if not store.meta.empty else "—"
+    return html.Div(className="landing", children=[
+        html.Div(className="hero", children=[
+            html.Div(className="hero-eyebrow", children=[html.Span(className="dot"), "CHICAGO OPEN DATA · SPATIOTEMPORAL ANALYTICS"]),
+            html.H1("L-ARCHIVE", className="hero-title"),
+            html.Div("STRATEGIC INTELLIGENCE HUB", className="hero-sub"),
+            html.P(
+                "Transforms City of Chicago crime records into density hotspots, statistical anomaly alerts, "
+                "historical risk profiles, and transparent model diagnostics.",
+                className="hero-lead",
+            ),
+            html.Div(className="hero-actions", children=[
+                dcc.Link("ENTER DASHBOARD →", href="/overview", className="btn btn-primary"),
+                dcc.Link("MODEL DIAGNOSTICS", href="/diagnostics", className="btn btn-ghost"),
+            ]),
+            html.Div(className="hero-stats", children=[
+                html.Div([html.Span("INCIDENTS", className="stat-k"), html.Span(f"{len(store.df):,}", className="stat-v")]),
+                html.Div([html.Span("DATA SPAN", className="stat-k"), html.Span(f"{first} → {store.last_day:%Y-%m-%d}", className="stat-v")]),
+                html.Div([html.Span("HOTSPOTS", className="stat-k"), html.Span(f"{k['n_hotspots']}", className="stat-v")]),
+            ]),
+        ]),
+        html.Div(className="landing-section", children=[
+            html.Div("DASHBOARD MODULES", className="section-label"),
+            html.Div(className="mod-grid", children=[
+                dcc.Link(href=href, className="mod-card", children=[
+                    html.Div(className="mod-top", children=[html.Span(num, className="mod-num"), html.Span("→", className="mod-arrow")]),
+                    html.Div(title, className="mod-title"),
+                    html.P(desc, className="mod-desc"),
+                ]) for num, href, title, desc in MODULES
+            ]),
+        ]),
+        html.Div(
+            "DECISION SUPPORT ONLY · REFLECTS RECORDED CRIME DATA · PYTHON · SQLITE · SCIKIT-LEARN · DASH",
+            className="landing-foot",
+        ),
+    ])
 
 
 def header(title: str, sub: str):
@@ -53,7 +103,11 @@ def overview(store):
     k = store.kpis(30)
     mix = store.crime_mix(90)
     weekly = store.weekly(None, 52)
-    sample = store.map_sample(90, None, (0, 23), 8000)
+    top_areas = store.area_ranking(90).head(10)
+    area_fig = (F.hbar(top_areas["name"], top_areas["violent"], F.RED, 380,
+                       [f"{n}: {v:,} violent incidents" for n, v in zip(top_areas["name"], top_areas["violent"])],
+                       "violent incidents")
+                if not top_areas.empty else F.empty("No community area data available.", 380))
     return html.Div([
         header("Overview", f"Last {k['days']} days to {store.last_day:%d %b %Y} · compared with the {k['days']} days before"),
         html.Div(className="grid g4", children=[
@@ -62,11 +116,15 @@ def overview(store):
             kpi("Busiest area", k["busiest_area"], None, f"{k['busiest_count']:,} violent incidents"),
             kpi("Hotspots", f"{k['n_hotspots']}", None, f"{k['hotspot_share']:.0%} of recent incidents fall inside one"),
         ]),
-        html.Div(className="grid g21", children=[
-            card("Incident map · last 90 days", dcc.Graph(figure=F.incident_map(sample, 430), config=GRAPH),
-                 cls="flush", note=f"Random sample of {len(sample):,} incidents. Coloured points belong to a density hotspot."),
+        html.Div(className="grid g2", children=[
+            card("Busiest community areas · last 90 days",
+                 dcc.Graph(figure=area_fig, config=GRAPH),
+                 html.Div(className="card-foot-link", children=[
+                     dcc.Link("Open interactive incident map →", href="/hotspots", className="inline-link"),
+                 ]),
+                 note="Violent incidents by community area. Spatial clusters live on Hotspots."),
             card("Crime mix · last 90 days", dcc.Graph(figure=F.hbar(
-                [str(c).title() for c in mix["crime_type"]], mix["n"], F.RED, 430, xtitle="incidents"), config=GRAPH)),
+                [str(c).title() for c in mix["crime_type"]], mix["n"], F.RED, 405, xtitle="incidents"), config=GRAPH)),
         ]),
         card("Violent incidents per week · last 12 months",
              dcc.Graph(figure=F.line(weekly, "date", "n", 260), config=GRAPH)),

@@ -14,18 +14,21 @@ from .pages import DAY_NAMES, NAV, table
 
 def register(app, store, forecaster, metrics, experiment):
     # ---- routing ---------------------------------------------------------
-    @app.callback(Output("page", "children"), Output("nav", "children"), Input("url", "pathname"))
+    @app.callback(Output("page", "children"), Output("nav", "children"), Output("app-shell", "className"),
+                  Input("url", "pathname"))
     def route(path):
         path = (path or "/").rstrip("/") or "/"
         views = {
-            "/": lambda: pages.overview(store), "/hotspots": lambda: pages.hotspots(store),
+            "/": lambda: pages.landing(store),
+            "/overview": lambda: pages.overview(store), "/hotspots": lambda: pages.hotspots(store),
             "/typical": lambda: pages.typical(store, forecaster), "/emerging": lambda: pages.emerging(store),
             "/patterns": lambda: pages.patterns(store), "/diagnostics": lambda: pages.diagnostics(store, metrics, experiment),
         }
         build = views.get(path, views["/"])
         active = path if path in views else "/"
         nav = [dcc.Link(label, href=href, className="nav-link active" if href == active else "nav-link") for href, label in NAV]
-        return build(), nav
+        shell_cls = "app is-landing" if active == "/" else "app"
+        return build(), nav, shell_cls
 
     # ---- hotspots --------------------------------------------------------
     @app.callback(Output("hs-map", "figure"), Output("hs-count", "children"),
