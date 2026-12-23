@@ -12,6 +12,7 @@ Outputs: models/risk_model.joblib (served by larchive.forecast) and models/metri
 from __future__ import annotations
 
 import json
+import os
 import time
 
 import joblib
@@ -160,8 +161,12 @@ def run() -> None:
                     "test_days": config.TEST_DAYS, "violent_definition": config.HIGH_RISK_CRIMES})
 
     config.MODELS_DIR.mkdir(exist_ok=True)
-    joblib.dump(bundle, config.MODEL_PATH)
-    config.METRICS_PATH.write_text(json.dumps(metrics, indent=2))
+    # write-then-rename so a running dashboard never reads a half-written file
+    tmp_model, tmp_metrics = config.MODEL_PATH.with_name("risk_model.tmp"), config.METRICS_PATH.with_name("metrics.tmp")
+    joblib.dump(bundle, tmp_model)
+    tmp_metrics.write_text(json.dumps(metrics, indent=2))
+    os.replace(tmp_model, config.MODEL_PATH)
+    os.replace(tmp_metrics, config.METRICS_PATH)
 
     m, b, c = metrics["model"], metrics["baseline"], metrics["capture_top_k"]
     print("\n=== HELD-OUT RESULTS (most recent days, never seen in training) ===")

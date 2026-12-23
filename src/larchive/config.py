@@ -37,6 +37,26 @@ HIGH_RISK_CRIMES = [
     "ARSON", "OFFENSE INVOLVING CHILDREN", "INTIMIDATION",
 ]
 
+def _env_bool(name: str, default: bool) -> bool:
+    v = os.environ.get(name)
+    return default if v is None else v.strip().lower() in {"1", "true", "yes", "on"}
+
+
+# --- Phase 4: deployment, security, operations (read at call time so tests can override) ---
+ENV = os.environ.get("LARCHIVE_ENV", "development")              # "production" turns on strict startup checks
+LOG_LEVEL = os.environ.get("LARCHIVE_LOG_LEVEL", "INFO")
+LOG_FORMAT = os.environ.get("LARCHIVE_LOG_FORMAT", "text")       # "json" for log aggregators
+AUTH = os.environ.get("LARCHIVE_AUTH", "none")                   # none | local | package.module:ClassName
+ALLOW_NO_AUTH = _env_bool("LARCHIVE_ALLOW_NO_AUTH", False)       # explicit opt-out in production
+SECRET_KEY = os.environ.get("LARCHIVE_SECRET_KEY", "")           # signs session cookies (>=16 chars in production)
+SESSION_HOURS = float(os.environ.get("LARCHIVE_SESSION_HOURS", "8"))
+COOKIE_SECURE = _env_bool("LARCHIVE_COOKIE_SECURE", ENV == "production")   # needs HTTPS; 0 only for local http tests
+TRUST_PROXY = _env_bool("LARCHIVE_TRUST_PROXY", False)           # behind nginx/Caddy/ALB: trust X-Forwarded-*
+AUDIT_DB = Path(os.environ.get("LARCHIVE_AUDIT_DB", DATA_DIR / "audit" / "audit.db"))
+USERS_PATH = Path(os.environ.get("LARCHIVE_USERS", DATA_DIR / "auth" / "users.json"))
+EXPERIMENT_PATH = MODELS_DIR / "experiment_results.csv"
+REFRESH_YEARS = 3
+
 # Basemap for maps. 'carto-darkmatter' needs internet; use 'white-bg' on restricted networks.
 MAP_STYLE = os.environ.get("LARCHIVE_MAP_STYLE", "carto-darkmatter")
 

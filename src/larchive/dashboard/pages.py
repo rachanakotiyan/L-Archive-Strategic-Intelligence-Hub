@@ -11,7 +11,9 @@ from . import figures as F
 
 GRAPH = {"displayModeBar": False}
 NAV = [("/overview", "Overview"), ("/hotspots", "Hotspots"), ("/typical", "Typical Risk"),
-       ("/emerging", "Emerging Activity"), ("/patterns", "Patterns"), ("/diagnostics", "Diagnostics")]
+       ("/emerging", "Emerging Activity"), ("/patterns", "Patterns"), ("/diagnostics", "Diagnostics"), ("/audit", "Audit Log")]
+PAGE_ROLE = {"/": "viewer", "/overview": "viewer", "/hotspots": "viewer", "/typical": "viewer", "/emerging": "viewer",
+             "/patterns": "viewer", "/diagnostics": "analyst", "/audit": "admin"}
 DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 MODULES = [
@@ -327,3 +329,33 @@ def diagnostics(store, metrics: dict, experiment: pd.DataFrame | None):
         ])),
     ]))
     return html.Div(parts)
+
+
+# ------------------------------------------------------------------ operational pages
+def no_data():
+    return html.Div([
+        header("No data yet", "The dashboard is running but has no incident data to show."),
+        card("Load the data", html.P("Run the refresh job once. It downloads the latest Chicago records, builds the database "
+                                     "and trains the model. This page then updates by itself.", className="facts"),
+             html.Pre("python lar.py refresh", className="code"),
+             note="With Docker: `docker compose up -d refresh` (it also repeats daily)."),
+    ])
+
+
+def denied(path: str):
+    return html.Div([
+        header("Access denied", "Your role does not include this page."),
+        card("Not permitted", html.P("Ask an administrator if you need access. This attempt has been logged.", className="facts")),
+    ])
+
+
+def audit_page(df: pd.DataFrame):
+    rows = [[str(r.ts)[:19].replace("T", " "), r.username or "-", r.role or "-", r.action, (r.detail or "")[:90], r.ip or "-"]
+            for r in df.itertuples()]
+    return html.Div([
+        header("Audit Log", "Who signed in and what they looked at. Newest first, last 200 events."),
+        card(f"Recent activity · {len(rows)} events",
+             table(["TIME (UTC)", "USER", "ROLE", "ACTION", "DETAIL", "IP"], rows) if rows
+             else html.P("No events recorded yet.", className="note"),
+             note="Stored separately from the crime data in the audit database, so refreshing data never erases it."),
+    ])

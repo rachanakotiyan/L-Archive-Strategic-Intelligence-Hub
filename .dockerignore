@@ -1,0 +1,17 @@
+.git
+.venv
+env
+__pycache__
+*.pyc
+.pytest_cache
+data/raw/*
+data/db/*
+data/sample/*
+data/auth/*
+data/audit/*
+models/*.joblib
+models/*.json
+models/*.csv
+tests
+docs
+.env

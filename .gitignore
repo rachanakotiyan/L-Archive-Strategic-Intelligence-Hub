@@ -12,3 +12,10 @@ __pycache__/
 env/
 .env
 data/sample/*.csv
+
+# secrets and runtime state
+data/auth/*
+data/audit/*
+.env
+!data/auth/.gitkeep
+!data/audit/.gitkeep

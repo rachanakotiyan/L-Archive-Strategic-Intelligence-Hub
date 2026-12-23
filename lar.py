@@ -1,6 +1,6 @@
 """Cross-platform task runner (works on Windows, macOS, Linux; no `make` needed).
 
-    python lar.py setup | fetch | sample | db | analyze | train | experiment | run | demo | test | clean
+    python lar.py setup | fetch | sample | db | analyze | train | experiment | refresh | adduser | run | demo | test | clean
 Extra arguments are passed through, e.g.:  python lar.py fetch --since 2023-01-01 --max-rows 200000
 """
 import runpy
@@ -20,6 +20,8 @@ MODULES = {
     "patterns": "larchive.analysis.patterns",
     "train": "larchive.analysis.risk_model",
     "experiment": "larchive.analysis.experiment",
+    "refresh": "larchive.refresh",
+    "adduser": "larchive.auth",
     "run": "larchive.dashboard.app",
 }
 ANALYZE = ["hotspots", "keywords", "patterns"]
@@ -37,7 +39,7 @@ def main() -> None:
     cmd, args = sys.argv[1], sys.argv[2:]
     if cmd == "setup":
         subprocess.check_call([sys.executable, "-m", "pip", "install", "--default-timeout=120", "--retries=10",
-                               "-r", str(ROOT / "requirements.txt")])
+                               "-r", str(ROOT / "requirements-dev.txt")])
     elif cmd == "analyze":
         for m in ANALYZE:
             mod(m, [])

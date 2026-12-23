@@ -76,6 +76,10 @@ a { color: inherit; text-decoration: none; }
 .badge.marginal { color: var(--amber); border-color: var(--amber); }
 
 .model-out { margin-top: 14px; }
+.code { background: #141417; border: 1px solid var(--line); border-radius: 3px; padding: 10px 14px; color: #e6e6e6; margin: 10px 0; }
+.userbox { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.linkbtn { background: none; border: 1px solid var(--line); color: var(--muted); font: inherit; font-size: 10px; letter-spacing: 1.4px; padding: 3px 8px; cursor: pointer; border-radius: 2px; }
+.linkbtn:hover { color: var(--red); border-color: var(--red); }
 .level { display: inline-block; font-size: 20px; font-weight: 700; letter-spacing: 3px; padding: 4px 14px; border: 1px solid currentColor; border-radius: 3px; }
 .level.low { color: #d8dbe0; } .level.elevated { color: var(--amber); } .level.high { color: var(--red); text-shadow: 0 0 12px rgba(231,76,60,.5); }
 ul.plain { margin: 0; padding-left: 18px; color: #c9ccd1; } ul.plain li { margin-bottom: 8px; }

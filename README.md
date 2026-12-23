@@ -3,8 +3,7 @@
 Spatiotemporal crime analytics and risk forecasting on **real Chicago open data**
 (City of Chicago "Crimes - 2001 to Present"). Python, SQLite, scikit-learn, Dash.
 
-> Status: rebuild in progress. **Phases 1 (data), 2 (model) and 3 (UI) done.** Next: Phase 4
-> (Docker, auth hooks, production hardening).
+> Status: **all four phases done.** See `docs/DEPLOYMENT.md` to run it in production.
 
 ## Quick start
 ```bash
@@ -16,7 +15,9 @@ python lar.py db         # clean + load into SQLite, prints a data-quality repor
 python lar.py analyze    # density hotspots, offence keywords, pattern network
 python lar.py train      # violent-incident rate model -> models/, held-out metrics -> models/metrics.json
 python lar.py experiment # compares geography/resolution/features vs the baseline (a few minutes)
-python lar.py run        # http://127.0.0.1:8050
+python lar.py run        # http://127.0.0.1:8050 (development server)
+python lar.py refresh    # fetch + rebuild + retrain, swapped in atomically (add --loop for a schedule)
+python lar.py adduser NAME --role viewer|analyst|admin   # for LARCHIVE_AUTH=local
 ```
 Works on Windows/macOS/Linux (`make <cmd>` is an optional shortcut on macOS/Linux).
 Offline smoke test with **synthetic, non-real** data: `python lar.py demo`. Never report results from it.
@@ -31,6 +32,7 @@ src/larchive/
   forecast.py        RiskForecaster: serving layer used by the dashboard (and a future API)
   dashboard/         app.py (shell + factory), pages.py, callbacks.py, figures.py, data.py, assets/style.css
   reference.py       community area names
+  auth.py audit.py refresh.py logging_conf.py   Phase 4: auth hooks, audit trail, atomic refresh, logging
 data/{raw,db,sample}/   models/   tests/   docs/
 ```
 
@@ -39,6 +41,14 @@ data/{raw,db,sample}/   models/   tests/   docs/
 - Named suspect/victim network removed. The network now links districts, offence types and location types only.
 - Dashboard metrics are read from `models/metrics.json` instead of being hardcoded.
 - Map plots a random 20k-point sample so it stays responsive on large data.
+
+## Production (Phase 4)
+`docker compose up -d --build` runs the dashboard (gunicorn) plus a daily refresh job. Highlights:
+- **Authentication hooks:** `LARCHIVE_AUTH=none|local|package.module:ClassName`. Plug in your own backend by implementing one small class
+  (`larchive/auth.py`). Roles: viewer < analyst < admin, enforced per page. Production refuses to start without authentication.
+- **Audit log:** sign-ins, failures, page views and every forecast/filter used, in a separate database; admins see it in the app.
+- **Safe refresh:** new data and model are built beside the live ones and swapped in atomically; the app reloads by itself.
+- **Operations:** `/healthz`, structured JSON logs, security headers, CSRF-protected login with throttling, non-root container.
 
 ## The dashboard (Phase 3)
 Dark, classified-terminal look with a sidebar and six views:

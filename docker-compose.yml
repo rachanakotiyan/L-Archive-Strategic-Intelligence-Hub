@@ -1,0 +1,30 @@
+# docker compose up -d --build
+# Then create a user:   docker compose run --rm app python lar.py adduser alice --role admin
+services:
+  app:
+    build: .
+    image: larchive:latest
+    env_file: .env
+    ports:
+      - "8050:8050"
+    volumes:
+      - larchive-data:/app/data
+      - larchive-models:/app/models
+    restart: unless-stopped
+
+  # Downloads fresh data, rebuilds and retrains, then sleeps. Failures keep the old data.
+  refresh:
+    build: .
+    image: larchive:latest
+    command: ["python", "lar.py", "refresh", "--loop", "--every-hours", "24"]
+    env_file: .env
+    volumes:
+      - larchive-data:/app/data
+      - larchive-models:/app/models
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+volumes:
+  larchive-data:
+  larchive-models:
