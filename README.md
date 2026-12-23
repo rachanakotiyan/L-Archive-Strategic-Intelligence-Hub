@@ -3,8 +3,8 @@
 Spatiotemporal crime analytics and risk forecasting on **real Chicago open data**
 (City of Chicago "Crimes - 2001 to Present"). Python, SQLite, scikit-learn, Dash.
 
-> Status: rebuild in progress. **Phases 1 (data) and 2 (model) done.** Next: Phase 3 (UI),
-> Phase 4 (Docker, auth hooks, production hardening).
+> Status: rebuild in progress. **Phases 1 (data), 2 (model) and 3 (UI) done.** Next: Phase 4
+> (Docker, auth hooks, production hardening).
 
 ## Quick start
 ```bash
@@ -29,7 +29,8 @@ src/larchive/
   data/              fetch.py (portal -> CSV), build_db.py (clean -> SQLite), synthetic.py (test data)
   analysis/          hotspots.py, keywords.py, patterns.py, risk_model.py
   forecast.py        RiskForecaster: serving layer used by the dashboard (and a future API)
-  dashboard/app.py   Dash app (gunicorn target: larchive.dashboard.app:server)
+  dashboard/         app.py (shell + factory), pages.py, callbacks.py, figures.py, data.py, assets/style.css
+  reference.py       community area names
 data/{raw,db,sample}/   models/   tests/   docs/
 ```
 
@@ -38,6 +39,20 @@ data/{raw,db,sample}/   models/   tests/   docs/
 - Named suspect/victim network removed. The network now links districts, offence types and location types only.
 - Dashboard metrics are read from `models/metrics.json` instead of being hardcoded.
 - Map plots a random 20k-point sample so it stays responsive on large data.
+
+## The dashboard (Phase 3)
+Dark, classified-terminal look with a sidebar and six views:
+- **Overview:** 30-day KPIs vs the previous period, incident map, crime mix, 12-month weekly trend.
+- **Hotspots:** density hotspots on a map with period / crime-type / hour filters, a ranked list, and a 24-hour profile for each.
+- **Typical Risk:** what is normal for each community area by weekday and hour (history, not prediction), the busiest areas, and an
+  experimental district-level model estimate labelled with its measured gain.
+- **Emerging Activity:** areas running significantly above their own recent normal (Poisson test, corrected for 77 comparisons,
+  optionally adjusted for the city-wide trend).
+- **Patterns:** a district / offence / location network (no individuals), when each crime happens, and distinctive terms per crime.
+- **Diagnostics:** held-out model metrics, calibration, the experiment table with confidence intervals, data facts and limitations.
+
+All colours live as variables at the top of `dashboard/assets/style.css`. On a restricted network the basemap tiles may not load;
+set `LARCHIVE_MAP_STYLE=white-bg`. For production: `gunicorn "larchive.dashboard.app:create_server()"`.
 
 ## The model (Phase 2)
 - **Target:** expected number of violent incidents per district per hour (Poisson gradient boosting),

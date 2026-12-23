@@ -121,3 +121,51 @@ def test_experiment_runs_on_small_synthetic():
     assert len(res) == 4 and set(res["verdict"]) <= {"USEFUL", "marginal", "no gain", "worse"}
     assert (res["cap_model"] > res["cap_random"]).all()
     assert "skill" in experiment.format_table(res)
+
+
+def test_emerging_activity_flags_only_the_spiking_area():
+    from larchive.analysis.emerging import emerging_activity, benjamini_hochberg
+    rng = np.random.default_rng(1)
+    days = pd.date_range("2024-01-01", periods=120)
+    rows = [(a, d, rng.poisson(2.0)) for a in range(1, 21) for d in days]
+    daily = pd.DataFrame(rows, columns=["area", "date", "n"])
+    spike = (daily.area == 7) & (daily.date > days[-1] - pd.Timedelta(days=14))
+    daily.loc[spike, "n"] += 5
+    res = emerging_activity(daily, days[-1], window=14)
+    assert res.loc[res.area == 7, "status"].item() == "EMERGING"
+    assert (res.status == "EMERGING").sum() <= 2          # no wave of false alarms
+    assert res.iloc[0]["area"] == 7                       # ranked first
+    q = benjamini_hochberg(np.array([0.001, 0.2, 0.04, 0.9]))
+    assert (q >= np.array([0.001, 0.2, 0.04, 0.9])).all() and (q <= 1).all()
+
+
+def test_area_names_complete():
+    from larchive.reference import COMMUNITY_AREAS, area_name
+    assert len(COMMUNITY_AREAS) == 77 and area_name(25) == "Austin" and area_name(999) == "Area 999"
+
+
+def test_dashboard_builds_and_serves(built, monkeypatch, tmp_path):
+    db, _ = built
+    monkeypatch.setattr(config, "DB_PATH", db)
+    monkeypatch.setattr(config, "MODEL_PATH", tmp_path / "m.joblib")
+    monkeypatch.setattr(config, "METRICS_PATH", tmp_path / "m.json")
+    monkeypatch.setattr(config, "MIN_DISTRICT_INCIDENTS", 50)
+    from larchive.analysis import hotspots, keywords, patterns, risk_model
+    for mod in (hotspots, keywords, patterns, risk_model):
+        mod.run()
+    from larchive.dashboard import pages
+    from larchive.dashboard.app import create_app
+    from larchive.dashboard.data import DataStore
+    from larchive.forecast import RiskForecaster
+
+    store = DataStore(db)
+    f = RiskForecaster.load(tmp_path / "m.joblib")
+    for build in (pages.overview, pages.hotspots, pages.emerging, pages.patterns):
+        assert build(store) is not None
+    assert pages.typical(store, f) is not None
+    assert pages.diagnostics(store, json.loads((tmp_path / "m.json").read_text()), None) is not None
+    app = create_app(store, f, json.loads((tmp_path / "m.json").read_text()), None)
+    client = app.server.test_client()
+    assert client.get("/").status_code == 200
+    assert client.get("/_dash-layout").status_code == 200
+    assert store.emerging(14).shape[0] > 0 and 0 < store.concentration() <= 1

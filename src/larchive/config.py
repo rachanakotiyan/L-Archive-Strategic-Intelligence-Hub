@@ -37,6 +37,9 @@ HIGH_RISK_CRIMES = [
     "ARSON", "OFFENSE INVOLVING CHILDREN", "INTIMIDATION",
 ]
 
+# Basemap for maps. 'carto-darkmatter' needs internet; use 'white-bg' on restricted networks.
+MAP_STYLE = os.environ.get("LARCHIVE_MAP_STYLE", "carto-darkmatter")
+
 # --- Phase 2: forecasting / hotspot settings ---
 TEST_DAYS = 60                 # most recent days held out for honest evaluation
 TOP_K_DISTRICTS = 5            # "patrol the top-k districts per shift" metric
