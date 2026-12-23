@@ -24,18 +24,27 @@ MODULES = [
 ]
 
 
+USE_CASES = [
+    ("PATROL & SHIFT PLANNING", "Allocate resources to high-concentration zones and peak hours using historical density patterns."),
+    ("ANOMALY TRIAGE", "Spot neighborhoods rising unusually above their own baseline before trends compound."),
+    ("PUBLIC SAFETY RESEARCH", "Study crime timing, offense characteristics, and location links without exposing individuals."),
+    ("CIVIC TRANSPARENCY", "Evaluate every analytical claim against held-out data, confidence intervals, and stated limits."),
+]
+
+
 # ------------------------------------------------------------------ landing
 def landing(store):
     k = store.kpis(30)
     first = str(store.meta.iloc[0]["first_incident"])[:10] if not store.meta.empty else "—"
     return html.Div(className="landing", children=[
         html.Div(className="hero", children=[
-            html.Div(className="hero-eyebrow", children=[html.Span(className="dot"), "CHICAGO OPEN DATA · SPATIOTEMPORAL ANALYTICS"]),
+            html.Div(className="hero-eyebrow", children=[html.Span(className="dot"), "CHICAGO OPEN DATA · CRIME INTELLIGENCE"]),
             html.H1("L-ARCHIVE", className="hero-title"),
             html.Div("STRATEGIC INTELLIGENCE HUB", className="hero-sub"),
             html.P(
-                "Transforms City of Chicago crime records into density hotspots, statistical anomaly alerts, "
-                "historical risk profiles, and transparent model diagnostics.",
+                "Raw incident logs tell you what happened, not where pressure is building or what is actually unusual. "
+                "L-Archive turns City of Chicago crime records into clear answers: where crime clusters, when it peaks, "
+                "which areas are spiking right now, and how reliable those signals really are.",
                 className="hero-lead",
             ),
             html.Div(className="hero-actions", children=[
@@ -58,8 +67,17 @@ def landing(store):
                 ]) for num, href, title, desc in MODULES
             ]),
         ]),
+        html.Div(className="landing-section", children=[
+            html.Div("HOW & WHERE IT CAN BE USED", className="section-label"),
+            html.Div(className="use-grid", children=[
+                html.Div(className="use-item", children=[
+                    html.Div(title, className="use-title"),
+                    html.P(desc, className="mod-desc"),
+                ]) for title, desc in USE_CASES
+            ]),
+        ]),
         html.Div(
-            "DECISION SUPPORT ONLY · REFLECTS RECORDED CRIME DATA · PYTHON · SQLITE · SCIKIT-LEARN · DASH",
+            "DECISION SUPPORT ONLY · REFLECTS RECORDED CRIME DATA · NEVER GROUNDS FOR ACTION AGAINST INDIVIDUALS",
             className="landing-foot",
         ),
     ])
