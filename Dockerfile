@@ -18,8 +18,7 @@ USER larchive
 EXPOSE 8050
 # 200 only once data is loaded; 503 while waiting for the first refresh
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
-  CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8050/healthz', timeout=4)"
+  CMD python -c "import os,urllib.request as u; u.urlopen('http://127.0.0.1:%s/healthz' % os.environ.get('PORT','8050'), timeout=4)"
 
-# --preload loads the data once and shares it between workers
-CMD ["gunicorn", "--bind", "0.0.0.0:8050", "--workers", "2", "--threads", "4", "--timeout", "120", \
-     "--preload", "--access-logfile", "-", "larchive.dashboard.app:create_server()"]
+# serve = gunicorn (--preload, shared data) + first-run data load if the DB is missing. Env: PORT, LARCHIVE_WORKERS
+CMD ["python", "lar.py", "serve"]

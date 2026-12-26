@@ -1,0 +1,28 @@
+# Public read-only demo: real Chicago data is baked into the image at build time, so the site is live the moment it starts.
+#   docker build -f Dockerfile.demo -t larchive-demo .
+#   docker run -p 8050:8050 larchive-demo
+# Needs internet during the BUILD (downloads ~1 year of open data). Visitors are guests: no login, never admin, not audit-logged.
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    LARCHIVE_HOME=/app PYTHONPATH=/app/src \
+    LARCHIVE_ENV=production LARCHIVE_AUTH=guest LARCHIVE_DEMO=1 LARCHIVE_WORKERS=1 LARCHIVE_NO_BOOTSTRAP=1
+
+WORKDIR /app
+RUN useradd --create-home --uid 1000 larchive
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY pyproject.toml lar.py ./
+COPY src ./src
+RUN mkdir -p data/raw data/db data/sample data/auth data/audit models && chown -R larchive:larchive /app
+USER larchive
+
+# Bake the data: download, clean, load, train, run analyses. ONE year keeps memory and build time small.
+# Raw CSV is deleted afterwards to keep the image lean. Change --years to taste (more = more RAM).
+ARG DEMO_YEARS=1
+RUN python lar.py refresh --years ${DEMO_YEARS} && rm -rf data/raw/*
+
+EXPOSE 8050
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD python -c "import os,urllib.request as u; u.urlopen('http://127.0.0.1:%s/healthz' % os.environ.get('PORT','8050'), timeout=4)"
+CMD ["python", "lar.py", "serve"]

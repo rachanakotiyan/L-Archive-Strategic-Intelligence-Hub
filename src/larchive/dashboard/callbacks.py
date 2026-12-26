@@ -19,8 +19,7 @@ def allowed(path: str, user: auth.User | None) -> bool:
 
 def register(app, state, backend):
     # ---- routing ---------------------------------------------------------
-    @app.callback(Output("page", "children"), Output("nav", "children"), Output("side-foot", "children"),
-                  Output("app-shell", "className"), Input("url", "pathname"))
+    @app.callback(Output("page", "children"), Output("nav", "children"), Output("side-foot", "children"), Input("url", "pathname"))
     def route(path):
         state.refresh_if_changed()
         path = (path or "/").rstrip("/") or "/"
@@ -30,13 +29,12 @@ def register(app, state, backend):
         nav = [dcc.Link(label, href=href, className="nav-link active" if href == path else "nav-link")
                for href, label in NAV if allowed(href, user)]
         store = state.store
-        shell_cls = "app is-landing" if path == "/" and store is not None and allowed(path, user) else "app"
 
         foot = [html.Div(className="status", children=[html.Span(className="dot"),
                          f"DATA THROUGH {store.last_day:%Y-%m-%d}" if store else "NO DATA LOADED"])]
         if store:
             foot.append(html.Div(f"{len(store.df):,} INCIDENTS"))
-        if user and backend.name != "none":
+        if user and backend.name not in ("none", "guest"):
             box = [html.Span(f"{user.username} · {user.role}".upper())]
             if backend.uses_login_form:
                 box.append(html.Form(method="post", action="/logout", children=[html.Button("SIGN OUT", type="submit", className="linkbtn")]))
@@ -45,20 +43,19 @@ def register(app, state, backend):
 
         if not allowed(path, user):
             audit.log("denied", path)
-            return pages.denied(path), nav, foot, "app"
+            return pages.denied(path), nav, foot
         audit.log("view", path)
         if path == "/audit":
-            return pages.audit_page(audit.recent(200)), nav, foot, "app"
+            return pages.audit_page(audit.recent(200)), nav, foot
         if store is None:
-            return pages.no_data(), nav, foot, "app"
+            return pages.no_data(), nav, foot
         views = {
-            "/": lambda: pages.landing(store),
-            "/overview": lambda: pages.overview(store), "/hotspots": lambda: pages.hotspots(store),
+            "/": lambda: pages.overview(store), "/hotspots": lambda: pages.hotspots(store),
             "/typical": lambda: pages.typical(store, state.forecaster), "/emerging": lambda: pages.emerging(store),
             "/patterns": lambda: pages.patterns(store),
             "/diagnostics": lambda: pages.diagnostics(store, state.metrics, state.experiment),
         }
-        return views[path](), nav, foot, shell_cls
+        return views[path](), nav, foot
 
     # ---- hotspots --------------------------------------------------------
     @app.callback(Output("hs-map", "figure"), Output("hs-count", "children"),

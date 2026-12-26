@@ -42,6 +42,8 @@ def _context() -> tuple[str | None, str | None, str | None]:
 
 
 def log(action: str, detail: str | dict = "", username: str | None = None, role: str | None = None, ip: str | None = None) -> None:
+    if not config.AUDIT_ENABLED:
+        return
     try:
         u, r, i = _context()
         if not isinstance(detail, str):

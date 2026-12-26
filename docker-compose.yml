@@ -5,6 +5,8 @@ services:
     build: .
     image: larchive:latest
     env_file: .env
+    environment:
+      LARCHIVE_NO_BOOTSTRAP: "1"   # the refresh service below loads the data
     ports:
       - "8050:8050"
     volumes:

@@ -2,6 +2,7 @@
 
 Pick a backend with LARCHIVE_AUTH:
     none                      development only; everyone is a local admin (refused in production)
+    guest                     public read-only demo: no login, never admin, visitors are not audit-logged
     local                     demo-grade username/password login using data/auth/users.json
     package.module:ClassName  YOUR backend (SSO, LDAP, OIDC proxy headers, ...): subclass AuthBackend
 
@@ -64,6 +65,7 @@ class AuthBackend:
     """Subclass this to plug in your own authentication."""
     name = "custom"
     uses_login_form = False
+    needs_secret = True            # False for backends that never store a session
 
     def user_from_request(self, request) -> User | None:
         """Identify the caller from the request itself (headers, tokens, client certs). None = not identified."""
@@ -80,9 +82,25 @@ class AuthBackend:
 
 class NoAuth(AuthBackend):
     name = "none"
+    needs_secret = False
 
     def user_from_request(self, request) -> User:
         return User("local", "admin")
+
+
+class GuestAccess(AuthBackend):
+    """Public read-only demo: everyone is a 'guest' with a limited role, no login. Never admin.
+    Pair with LARCHIVE_DEMO=1. Only use with public data. Visitor activity is not audit-logged."""
+    name = "guest"
+    needs_secret = False
+
+    def __init__(self, role: str | None = None):
+        self.role = role or config.GUEST_ROLE
+        if self.role not in ("viewer", "analyst"):
+            raise ValueError("LARCHIVE_GUEST_ROLE must be 'viewer' or 'analyst' (guests are never admins)")
+
+    def user_from_request(self, request) -> User:
+        return User("guest", self.role)
 
 
 class LocalUsers(AuthBackend):
@@ -141,6 +159,8 @@ def load_backend(spec: str | None = None) -> AuthBackend:
         return NoAuth()
     if spec == "local":
         return LocalUsers()
+    if spec == "guest":
+        return GuestAccess()
     if ":" in spec:
         mod, cls = spec.split(":", 1)
         return getattr(importlib.import_module(mod), cls)()
@@ -216,7 +236,7 @@ def install(server: Flask, backend: AuthBackend) -> None:
         if backend.name == "none" and not config.ALLOW_NO_AUTH:
             raise RuntimeError("Refusing to start in production without authentication. Set LARCHIVE_AUTH=local "
                                "(or your own backend). To run open anyway, set LARCHIVE_ALLOW_NO_AUTH=1.")
-        if backend.name != "none" and len(secret) < 16:
+        if backend.needs_secret and len(secret) < 16:
             raise RuntimeError("LARCHIVE_SECRET_KEY must be set to a random string of 16+ characters in production "
                                "(e.g. `python -c \"import secrets; print(secrets.token_hex(32))\"`).")
     server.secret_key = secret or secrets.token_hex(32)       # per-process random key is fine for development only

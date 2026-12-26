@@ -20,6 +20,8 @@ python lar.py refresh    # fetch + rebuild + retrain, swapped in atomically (add
 python lar.py adduser NAME --role viewer|analyst|admin   # for LARCHIVE_AUTH=local
 ```
 Works on Windows/macOS/Linux (`make <cmd>` is an optional shortcut on macOS/Linux).
+**Public demo for a portfolio** (no login, read-only, real data baked into the image): see [docs/DEMO.md](docs/DEMO.md).
+
 Offline smoke test with **synthetic, non-real** data: `python lar.py demo`. Never report results from it.
 
 ## Layout

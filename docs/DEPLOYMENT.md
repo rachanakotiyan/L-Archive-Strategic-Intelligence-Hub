@@ -76,3 +76,12 @@ Back up the `larchive-data` volume's `auth/` (users) and `audit/` (audit trail).
 - Audit writes fail open (a failed write is logged, the request continues). Change `audit.log` to fail closed if your policy requires it.
 - The Docker image itself was not built in the environment where this was developed (no Docker daemon). The gunicorn command, refresh,
   health check, login and reload flow were all tested directly. Run `docker compose up --build` once and tell me if anything differs.
+
+
+## Public demo
+
+For a link anyone can open (portfolio), use `Dockerfile.demo` / `render.yaml` with `LARCHIVE_AUTH=guest`. See [DEMO.md](DEMO.md). Guest mode is never admin and does not store visitor IPs. Do not use it for private data.
+
+## Settings added for the demo
+
+`LARCHIVE_AUTH=guest`, `LARCHIVE_GUEST_ROLE` (viewer|analyst), `LARCHIVE_DEMO=1` (banner), `LARCHIVE_AUDIT=0`, `LARCHIVE_WORKERS`, `LARCHIVE_AUTO_REFRESH_HOURS`, `LARCHIVE_NO_BOOTSTRAP`, `LARCHIVE_REFRESH_YEARS`, `PORT`.

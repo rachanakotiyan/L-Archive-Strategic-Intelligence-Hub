@@ -1,0 +1,17 @@
+# Render blueprint for the public demo. Nothing is deployed until YOU connect the repo in Render.
+# Dashboard -> New -> Blueprint -> pick this repo. Free instances sleep when idle (first visit takes ~30-60 s to wake)
+# and have 512 MB RAM; if the app runs out of memory, build with a smaller DEMO_YEARS or choose a paid plan.
+services:
+  - type: web
+    name: l-archive-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile.demo
+    plan: free
+    healthCheckPath: /healthz
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - "*.md"
+    envVars:
+      - key: DEMO_YEARS        # build arg: years of data baked into the image
+        value: "1"

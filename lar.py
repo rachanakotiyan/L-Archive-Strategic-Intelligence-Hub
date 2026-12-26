@@ -1,8 +1,9 @@
 """Cross-platform task runner (works on Windows, macOS, Linux; no `make` needed).
 
-    python lar.py setup | fetch | sample | db | analyze | train | experiment | refresh | adduser | run | demo | test | clean
+    python lar.py setup | fetch | sample | db | analyze | train | experiment | refresh | adduser | serve | run | demo | test | clean
 Extra arguments are passed through, e.g.:  python lar.py fetch --since 2023-01-01 --max-rows 200000
 """
+import os
 import runpy
 import subprocess
 import sys
@@ -32,6 +33,25 @@ def mod(name: str, args: list[str]) -> None:
     runpy.run_module(MODULES[name], run_name="__main__")
 
 
+def serve() -> None:
+    """Production entry point (used by the Dockerfile): web server plus optional background refresh.
+    Env: PORT (default 8050), LARCHIVE_WORKERS (2), LARCHIVE_AUTO_REFRESH_HOURS (0 = off),
+    LARCHIVE_NO_BOOTSTRAP=1 to skip the automatic first data load."""
+    from larchive import config
+    if sys.platform == "win32":
+        sys.exit("`serve` needs Linux (gunicorn). On Windows use `python lar.py run` or Docker.")
+    hours = float(os.environ.get("LARCHIVE_AUTO_REFRESH_HOURS", "0") or 0)
+    missing = not Path(config.DB_PATH).exists() and not os.environ.get("LARCHIVE_NO_BOOTSTRAP")
+    if missing or hours > 0:
+        cmd = [sys.executable, str(ROOT / "lar.py"), "refresh"]
+        if hours > 0:
+            cmd += ["--loop", "--every-hours", str(hours)] + ([] if missing else ["--delay-first"])
+        subprocess.Popen(cmd)          # runs beside the web server; the app loads the data when it lands
+    args = ["gunicorn", "--bind", f"0.0.0.0:{os.environ.get('PORT', '8050')}", "--workers", os.environ.get("LARCHIVE_WORKERS", "2"),
+            "--threads", "4", "--timeout", "120", "--preload", "--access-logfile", "-", "larchive.dashboard.app:create_server()"]
+    os.execvp(sys.executable, [sys.executable, "-m", *args])
+
+
 def main() -> None:
     if len(sys.argv) < 2 or sys.argv[1] in {"-h", "--help", "help"}:
         print(__doc__)
@@ -40,6 +60,8 @@ def main() -> None:
     if cmd == "setup":
         subprocess.check_call([sys.executable, "-m", "pip", "install", "--default-timeout=120", "--retries=10",
                                "-r", str(ROOT / "requirements-dev.txt")])
+    elif cmd == "serve":
+        serve()
     elif cmd == "analyze":
         for m in ANALYZE:
             mod(m, [])

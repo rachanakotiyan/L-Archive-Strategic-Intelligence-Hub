@@ -97,7 +97,10 @@ def main() -> None:
     ap.add_argument("--skip-fetch", action="store_true", help="rebuild from the existing data/raw CSV")
     ap.add_argument("--loop", action="store_true", help="keep running, refreshing on a schedule")
     ap.add_argument("--every-hours", type=float, default=24)
+    ap.add_argument("--delay-first", action="store_true", help="with --loop: wait one interval before the first run")
     a = ap.parse_args()
+    if a.loop and a.delay_first:
+        time.sleep(a.every_hours * 3600)
     while True:
         try:
             refresh(a.years, a.source, a.skip_fetch)

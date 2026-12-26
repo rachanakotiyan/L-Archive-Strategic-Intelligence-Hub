@@ -31,6 +31,8 @@ def create_app(store=None, forecaster=None, metrics=None, experiment=None, auth_
     app = dash.Dash(__name__, assets_folder=str(Path(__file__).parent / "assets"),
                     suppress_callback_exceptions=True, title="L-Archive · Strategic Intelligence Hub", update_title=None)
     server = app.server
+    if backend.name == "guest":
+        config.AUDIT_ENABLED = False          # public visitors: do not store IP addresses
     auth.install(server, backend)
 
     @server.before_request
@@ -55,17 +57,19 @@ def create_app(store=None, forecaster=None, metrics=None, experiment=None, auth_
                 "data_through": f"{state.store.last_day:%Y-%m-%d}" if state.ready else None}
         return jsonify(body), (200 if state.ready else 503)
 
-    app.layout = html.Div(id="app-shell", className="app is-landing", children=[
+    app.layout = html.Div(className="app", children=[
         dcc.Location(id="url"),
         html.Aside(className="sidebar", children=[
-            dcc.Link(href="/", className="brand", children=[
-                html.Span("L-ARCHIVE", className="brand-name"),
-                html.Span("STRATEGIC INTELLIGENCE HUB", className="brand-sub"),
-            ]),
+            html.Div(className="brand", children=[html.Span("L-ARCHIVE", className="brand-name"),
+                                                  html.Span("STRATEGIC INTELLIGENCE HUB", className="brand-sub")]),
             html.Nav(id="nav", className="nav"),
             html.Div(id="side-foot", className="side-foot"),
         ]),
-        html.Main(className="main", children=[html.Div(id="page")]),
+        html.Main(className="main", children=[
+            *([html.Div(className="demo-banner", children=[html.Strong("PUBLIC DEMO"),
+                " · Chicago open data · portfolio project · decision-support concept, not for operational use"])]
+              if config.DEMO else []),
+            html.Div(id="page")]),
     ])
     callbacks.register(app, state, backend)
     app.larchive_state = state            # exposed for tests and tooling

@@ -16,7 +16,7 @@ def env(tmp_path, monkeypatch):
                       "MODELS_DIR": tmp_path / "m", "RAW_CSV": tmp_path / "raw" / "crimes.csv",
                       "AUDIT_DB": tmp_path / "audit" / "audit.db", "USERS_PATH": tmp_path / "auth" / "users.json",
                       "ENV": "development", "AUTH": "none", "SECRET_KEY": "x" * 32, "COOKIE_SECURE": False,
-                      "MIN_DISTRICT_INCIDENTS": 50, "ALLOW_NO_AUTH": False}.items():
+                      "MIN_DISTRICT_INCIDENTS": 50, "ALLOW_NO_AUTH": False, "DEMO": False, "AUDIT_ENABLED": True, "GUEST_ROLE": "analyst"}.items():
         monkeypatch.setattr(config, name, val)
     for d in ("db", "m", "raw"):
         (tmp_path / d).mkdir()
@@ -198,3 +198,39 @@ def test_audit_trail_records_page_views(env, synthetic_csv):
     df = audit.recent()
     assert df.iloc[0]["username"] == "tester" and df.iloc[0]["action"] == "view" and df.iloc[0]["ip"] == "10.0.0.1"
     assert callable(callbacks.register)
+
+
+def test_login_survives_multiple_page_loads(env, synthetic_csv):
+    """Two tabs / a reload / a prefetch each GET /login; the form that was submitted must still be valid."""
+    from larchive.refresh import refresh
+    refresh(source_csv=synthetic_csv)
+    auth.add_user("u1", "correct-password-1", "viewer")
+    from larchive.dashboard.app import create_app
+    c = create_app(auth_backend=auth.LocalUsers()).server.test_client()
+    first = c.get("/login").get_data(as_text=True)
+    c.get("/login")                                                     # a second load (reload, other tab, prefetch)
+    token = re.search(r'name="csrf" value="([^"]+)"', first).group(1)   # user submits the FIRST form
+    r = c.post("/login", data={"csrf": token, "username": "u1", "password": "correct-password-1"})
+    assert r.status_code == 302
+    # a wrong password re-renders the page; the re-rendered form must also work
+    c2 = create_app(auth_backend=auth.LocalUsers()).server.test_client()
+    assert login(c2, "u1", "wrong-password-1").status_code == 401
+    assert login(c2, "u1", "correct-password-1").status_code == 302
+
+
+def test_guest_mode_is_public_readonly_and_unaudited(env, synthetic_csv):
+    from larchive.refresh import refresh
+    refresh(source_csv=synthetic_csv)
+    config.ENV, config.DEMO, config.SECRET_KEY = "production", True, ""          # production, no secret needed for guests
+    from larchive.dashboard.app import create_app
+    from larchive.dashboard.callbacks import allowed
+    app = create_app(auth_backend=auth.load_backend("guest"))
+    c = app.server.test_client()
+    assert c.get("/").status_code == 200 and c.get("/_dash-layout").status_code == 200   # no login required
+    assert "PUBLIC DEMO" in c.get("/_dash-layout").get_data(as_text=True)
+    assert "password" not in c.get("/login").get_data(as_text=True).lower()   # no login form in guest mode
+    g = auth.GuestAccess().user_from_request(None)
+    assert g.role == "analyst" and allowed("/diagnostics", g) and not allowed("/audit", g)   # never admin
+    assert audit.recent().empty                                                  # visitors are not logged
+    with pytest.raises(ValueError):
+        auth.GuestAccess(role="admin")
