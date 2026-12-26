@@ -260,7 +260,8 @@ def install(server: Flask, backend: AuthBackend) -> None:
         return
 
     def render(error: str | None = None, status: int = 200):
-        session["csrf"] = secrets.token_urlsafe(24)
+        if not session.get("csrf"):                 # keep the same token across reloads / tabs / failed attempts
+            session["csrf"] = secrets.token_urlsafe(24)
         html = render_template_string(LOGIN_HTML, csrf=session["csrf"], error=error,
                                       next=safe_next(request.values.get("next")))
         return html, status
