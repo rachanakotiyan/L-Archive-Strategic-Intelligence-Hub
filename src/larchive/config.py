@@ -56,7 +56,7 @@ AUDIT_DB = Path(os.environ.get("LARCHIVE_AUDIT_DB", DATA_DIR / "audit" / "audit.
 USERS_PATH = Path(os.environ.get("LARCHIVE_USERS", DATA_DIR / "auth" / "users.json"))
 EXPERIMENT_PATH = MODELS_DIR / "experiment_results.csv"
 REFRESH_YEARS = float(os.environ.get("LARCHIVE_REFRESH_YEARS", "3"))
-DEMO = _env_bool("LARCHIVE_DEMO", False)                         # public portfolio demo: shows a banner
+DEMO = _env_bool("LARCHIVE_DEMO", False)                         # public portfolio demo mode
 GUEST_ROLE = os.environ.get("LARCHIVE_GUEST_ROLE", "analyst")    # role for LARCHIVE_AUTH=guest (viewer or analyst)
 AUDIT_ENABLED = _env_bool("LARCHIVE_AUDIT", True)                # guest mode turns this off: no visitor IPs are stored
 

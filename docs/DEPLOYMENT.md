@@ -84,4 +84,4 @@ For a link anyone can open (portfolio), use `Dockerfile.demo` / `render.yaml` wi
 
 ## Settings added for the demo
 
-`LARCHIVE_AUTH=guest`, `LARCHIVE_GUEST_ROLE` (viewer|analyst), `LARCHIVE_DEMO=1` (banner), `LARCHIVE_AUDIT=0`, `LARCHIVE_WORKERS`, `LARCHIVE_AUTO_REFRESH_HOURS`, `LARCHIVE_NO_BOOTSTRAP`, `LARCHIVE_REFRESH_YEARS`, `PORT`.
+`LARCHIVE_AUTH=guest`, `LARCHIVE_GUEST_ROLE` (viewer|analyst), `LARCHIVE_DEMO=1`, `LARCHIVE_AUDIT=0`, `LARCHIVE_WORKERS`, `LARCHIVE_AUTO_REFRESH_HOURS`, `LARCHIVE_NO_BOOTSTRAP`, `LARCHIVE_REFRESH_YEARS`, `PORT`.

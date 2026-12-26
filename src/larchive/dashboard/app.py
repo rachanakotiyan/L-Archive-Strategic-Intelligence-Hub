@@ -65,11 +65,7 @@ def create_app(store=None, forecaster=None, metrics=None, experiment=None, auth_
             html.Nav(id="nav", className="nav"),
             html.Div(id="side-foot", className="side-foot"),
         ]),
-        html.Main(className="main", children=[
-            *([html.Div(className="demo-banner", children=[html.Strong("PUBLIC DEMO"),
-                " · Chicago open data · portfolio project · decision-support concept, not for operational use"])]
-              if config.DEMO else []),
-            html.Div(id="page")]),
+        html.Main(className="main", children=[html.Div(id="page")]),
     ])
     callbacks.register(app, state, backend)
     app.larchive_state = state            # exposed for tests and tooling

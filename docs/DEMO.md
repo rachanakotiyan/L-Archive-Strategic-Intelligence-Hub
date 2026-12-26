@@ -11,7 +11,7 @@ Your private deployment (local users, admin, audit log) is unchanged: this is a 
 | Role | admin / analyst / viewer | guest is **analyst** (sees Diagnostics), **never admin** |
 | Audit log | on | **off**: visitor IPs are not stored |
 | Data | refreshed daily from the portal | **baked in at build time** (1 year), redeploy to update |
-| Banner | none | "PUBLIC DEMO ... not for operational use" |
+| Banner | none | none |
 
 Set `LARCHIVE_GUEST_ROLE=viewer` to hide Diagnostics from visitors. Admin is refused.
 

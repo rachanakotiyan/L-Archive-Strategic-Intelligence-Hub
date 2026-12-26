@@ -227,7 +227,7 @@ def test_guest_mode_is_public_readonly_and_unaudited(env, synthetic_csv):
     app = create_app(auth_backend=auth.load_backend("guest"))
     c = app.server.test_client()
     assert c.get("/").status_code == 200 and c.get("/_dash-layout").status_code == 200   # no login required
-    assert "PUBLIC DEMO" in c.get("/_dash-layout").get_data(as_text=True)
+    assert "PUBLIC DEMO" not in c.get("/_dash-layout").get_data(as_text=True)
     assert "password" not in c.get("/login").get_data(as_text=True).lower()   # no login form in guest mode
     g = auth.GuestAccess().user_from_request(None)
     assert g.role == "analyst" and allowed("/diagnostics", g) and not allowed("/audit", g)   # never admin
