@@ -57,11 +57,13 @@ def create_app(store=None, forecaster=None, metrics=None, experiment=None, auth_
                 "data_through": f"{state.store.last_day:%Y-%m-%d}" if state.ready else None}
         return jsonify(body), (200 if state.ready else 503)
 
-    app.layout = html.Div(className="app", children=[
+    app.layout = html.Div(id="app-shell", className="app is-landing", children=[
         dcc.Location(id="url"),
         html.Aside(className="sidebar", children=[
-            html.Div(className="brand", children=[html.Span("L-ARCHIVE", className="brand-name"),
-                                                  html.Span("STRATEGIC INTELLIGENCE HUB", className="brand-sub")]),
+            dcc.Link(href="/", className="brand", children=[
+                html.Span("L-ARCHIVE", className="brand-name"),
+                html.Span("STRATEGIC INTELLIGENCE HUB", className="brand-sub"),
+            ]),
             html.Nav(id="nav", className="nav"),
             html.Div(id="side-foot", className="side-foot"),
         ]),

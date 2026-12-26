@@ -10,11 +10,79 @@ from larchive.reference import COMMUNITY_AREAS, area_name
 from . import figures as F
 
 GRAPH = {"displayModeBar": False}
-NAV = [("/", "Overview"), ("/hotspots", "Hotspots"), ("/typical", "Typical Risk"),
+NAV = [("/overview", "Overview"), ("/hotspots", "Hotspots"), ("/typical", "Typical Risk"),
        ("/emerging", "Emerging Activity"), ("/patterns", "Patterns"), ("/diagnostics", "Diagnostics"), ("/audit", "Audit Log")]
-PAGE_ROLE = {"/": "viewer", "/hotspots": "viewer", "/typical": "viewer", "/emerging": "viewer",
+PAGE_ROLE = {"/": "viewer", "/overview": "viewer", "/hotspots": "viewer", "/typical": "viewer", "/emerging": "viewer",
              "/patterns": "viewer", "/diagnostics": "analyst", "/audit": "admin"}
 DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+MODULES = [
+    ("01", "/overview", "Overview", "30-day KPIs vs prior period, busiest areas, crime mix, and 52-week trend."),
+    ("02", "/hotspots", "Hotspots", "Interactive density-cluster map with period, crime-type, and hour filters plus 24h profiles."),
+    ("03", "/typical", "Typical Risk", "Historical weekday × hour heatmaps, busiest areas, and experimental district model estimate."),
+    ("04", "/emerging", "Emerging Activity", "Poisson anomaly test across 77 areas, corrected for multiple comparisons."),
+    ("05", "/patterns", "Patterns", "District–offence–location network graph, hourly crime shares, and TF-IDF terms."),
+    ("06", "/diagnostics", "Diagnostics", "Held-out model metrics, calibration curve, experiment CIs, and limitations."),
+]
+
+USE_CASES = [
+    ("PATROL & SHIFT PLANNING", "Allocate resources to high-concentration zones and peak hours using historical density patterns."),
+    ("ANOMALY TRIAGE", "Spot neighborhoods rising unusually above their own baseline before trends compound."),
+    ("PUBLIC SAFETY RESEARCH", "Study crime timing, offense characteristics, and location links without exposing individuals."),
+    ("CIVIC TRANSPARENCY", "Evaluate every analytical claim against held-out data, confidence intervals, and stated limits."),
+]
+
+
+def landing(store):
+    k = store.kpis(30) if store is not None else {"n_hotspots": 0}
+    first = str(store.meta.iloc[0]["first_incident"])[:10] if store is not None and not store.meta.empty else "--"
+    incident_count = f"{len(store.df):,}" if store is not None else "0"
+    data_through = f"{store.last_day:%Y-%m-%d}" if store is not None else "NOT LOADED"
+    return html.Div(className="landing", children=[
+        html.Div(className="hero", children=[
+            html.Div(className="hero-eyebrow", children=[html.Span(className="dot"), "CHICAGO OPEN DATA · CRIME INTELLIGENCE"]),
+            html.H1("L-ARCHIVE", className="hero-title"),
+            html.Div("STRATEGIC INTELLIGENCE HUB", className="hero-sub"),
+            html.P(
+                "Raw incident logs tell you what happened, not where pressure is building or what is actually unusual. "
+                "L-Archive turns City of Chicago crime records into clear answers: where crime clusters, when it peaks, "
+                "which areas are spiking right now, and how reliable those signals really are.",
+                className="hero-lead",
+            ),
+            html.Div(className="hero-actions", children=[
+                dcc.Link("ENTER DASHBOARD →", href="/overview", className="btn btn-primary"),
+                dcc.Link("MODEL DIAGNOSTICS", href="/diagnostics", className="btn btn-ghost"),
+            ]),
+            html.Div(className="hero-stats", children=[
+                html.Div([html.Span("INCIDENTS", className="stat-k"), html.Span(incident_count, className="stat-v")]),
+                html.Div([html.Span("DATA SPAN", className="stat-k"), html.Span(f"{first} → {data_through}", className="stat-v")]),
+                html.Div([html.Span("HOTSPOTS", className="stat-k"), html.Span(f"{k['n_hotspots']}", className="stat-v")]),
+            ]),
+        ]),
+        html.Div(className="landing-section", children=[
+            html.Div("DASHBOARD MODULES", className="section-label"),
+            html.Div(className="mod-grid", children=[
+                dcc.Link(href=href, className="mod-card", children=[
+                    html.Div(className="mod-top", children=[html.Span(num, className="mod-num"), html.Span("→", className="mod-arrow")]),
+                    html.Div(title, className="mod-title"),
+                    html.P(desc, className="mod-desc"),
+                ]) for num, href, title, desc in MODULES
+            ]),
+        ]),
+        html.Div(className="landing-section", children=[
+            html.Div("HOW & WHERE IT CAN BE USED", className="section-label"),
+            html.Div(className="use-grid", children=[
+                html.Div(className="use-item", children=[
+                    html.Div(title, className="use-title"),
+                    html.P(desc, className="mod-desc"),
+                ]) for title, desc in USE_CASES
+            ]),
+        ]),
+        html.Div(
+            "DECISION SUPPORT ONLY · REFLECTS RECORDED CRIME DATA · NEVER GROUNDS FOR ACTION AGAINST INDIVIDUALS",
+            className="landing-foot",
+        ),
+    ])
 
 
 def header(title: str, sub: str):

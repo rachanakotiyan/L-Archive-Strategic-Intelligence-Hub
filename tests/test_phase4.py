@@ -104,7 +104,8 @@ def test_csrf_required_and_rate_limit(env, synthetic_csv):
 def test_page_permissions():
     from larchive.dashboard.callbacks import allowed
     v, a, d = auth.User("v", "viewer"), auth.User("a", "analyst"), auth.User("d", "admin")
-    assert allowed("/hotspots", v) and not allowed("/diagnostics", v) and not allowed("/audit", v)
+    assert allowed("/", v) and allowed("/overview", v) and allowed("/hotspots", v)
+    assert not allowed("/diagnostics", v) and not allowed("/audit", v)
     assert allowed("/diagnostics", a) and not allowed("/audit", a) and allowed("/audit", d)
 
 
@@ -227,7 +228,12 @@ def test_guest_mode_is_public_readonly_and_unaudited(env, synthetic_csv):
     app = create_app(auth_backend=auth.load_backend("guest"))
     c = app.server.test_client()
     assert c.get("/").status_code == 200 and c.get("/_dash-layout").status_code == 200   # no login required
-    assert "PUBLIC DEMO" not in c.get("/_dash-layout").get_data(as_text=True)
+    layout = c.get("/_dash-layout").get_data(as_text=True)
+    assert "L-ARCHIVE" in layout
+    assert "PUBLIC DEMO" not in layout
+    from larchive.dashboard import pages
+    landing_layout = str(pages.landing(app.larchive_state.store).to_plotly_json())
+    assert "ENTER DASHBOARD" in landing_layout
     assert "password" not in c.get("/login").get_data(as_text=True).lower()   # no login form in guest mode
     g = auth.GuestAccess().user_from_request(None)
     assert g.role == "analyst" and allowed("/diagnostics", g) and not allowed("/audit", g)   # never admin

@@ -19,11 +19,12 @@ def allowed(path: str, user: auth.User | None) -> bool:
 
 def register(app, state, backend):
     # ---- routing ---------------------------------------------------------
-    @app.callback(Output("page", "children"), Output("nav", "children"), Output("side-foot", "children"), Input("url", "pathname"))
+    @app.callback(Output("page", "children"), Output("nav", "children"), Output("side-foot", "children"),
+                  Output("app-shell", "className"), Input("url", "pathname"))
     def route(path):
         state.refresh_if_changed()
         path = (path or "/").rstrip("/") or "/"
-        if path not in PAGE_ROLE:
+        if path not in PAGE_ROLE and path != "/":
             path = "/"
         user = auth.current_user()
         nav = [dcc.Link(label, href=href, className="nav-link active" if href == path else "nav-link")
@@ -41,21 +42,25 @@ def register(app, state, backend):
             foot.append(html.Div(className="userbox", children=box))
         foot.append(html.Div("DECISION SUPPORT ONLY", className="muted"))
 
+        shell_cls = "app is-landing" if path == "/" else "app"
+        if path == "/":
+            audit.log("view", "/")
+            return pages.landing(store), nav, foot, shell_cls
         if not allowed(path, user):
             audit.log("denied", path)
-            return pages.denied(path), nav, foot
+            return pages.denied(path), nav, foot, shell_cls
         audit.log("view", path)
         if path == "/audit":
-            return pages.audit_page(audit.recent(200)), nav, foot
+            return pages.audit_page(audit.recent(200)), nav, foot, shell_cls
         if store is None:
-            return pages.no_data(), nav, foot
+            return pages.no_data(), nav, foot, shell_cls
         views = {
-            "/": lambda: pages.overview(store), "/hotspots": lambda: pages.hotspots(store),
+            "/overview": lambda: pages.overview(store), "/hotspots": lambda: pages.hotspots(store),
             "/typical": lambda: pages.typical(store, state.forecaster), "/emerging": lambda: pages.emerging(store),
             "/patterns": lambda: pages.patterns(store),
             "/diagnostics": lambda: pages.diagnostics(store, state.metrics, state.experiment),
         }
-        return views[path](), nav, foot
+        return views[path](), nav, foot, shell_cls
 
     # ---- hotspots --------------------------------------------------------
     @app.callback(Output("hs-map", "figure"), Output("hs-count", "children"),
