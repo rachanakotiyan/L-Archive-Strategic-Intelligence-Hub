@@ -3,7 +3,8 @@
 Spatiotemporal crime analytics and risk forecasting on **real Chicago open data**
 (City of Chicago "Crimes - 2001 to Present"). Python, SQLite, scikit-learn, Dash.
 
-> Status: **all four phases done.** See `docs/DEPLOYMENT.md` to run it in production.
+> Status: complete. Open `/` for the landing page, or enter `/overview` for the dashboard.
+> See `docs/DEPLOYMENT.md` to run it in production.
 
 ## Quick start
 ```bash
@@ -34,17 +35,32 @@ src/larchive/
   forecast.py        RiskForecaster: serving layer used by the dashboard (and a future API)
   dashboard/         app.py (shell + factory), pages.py, callbacks.py, figures.py, data.py, assets/style.css
   reference.py       community area names
-  auth.py audit.py refresh.py logging_conf.py   Phase 4: auth hooks, audit trail, atomic refresh, logging
+  auth.py audit.py refresh.py logging_conf.py   auth hooks, audit trail, atomic refresh, logging
 data/{raw,db,sample}/   models/   tests/   docs/
 ```
 
-## What changed from the prototype
-- Real data pipeline replaces the committed 235-row database; the DB is now rebuilt from source.
-- Named suspect/victim network removed. The network now links districts, offence types and location types only.
-- Dashboard metrics are read from `models/metrics.json` instead of being hardcoded.
-- Map plots a random 20k-point sample so it stays responsive on large data.
+## Landing page and navigation
 
-## Production (Phase 4)
+The app opens at `/` with a portfolio-style landing page that summarizes the project, data coverage,
+available modules, and intended use cases. It does not display a public-demo banner.
+
+Use **Enter Dashboard** or navigate directly to:
+
+- `/overview` - KPIs, incident map, crime mix, and weekly trend
+- `/hotspots` - density hotspots and filters
+- `/typical` - historical weekday/hour patterns
+- `/emerging` - statistically unusual recent activity
+- `/patterns` - district, offence, and location relationships
+- `/diagnostics` - model and experiment diagnostics
+- `/audit` - audit trail (admin role only)
+
+## Project implementation
+- Replaced the small prototype database with a rebuildable pipeline for real Chicago open data.
+- Replaced named suspect/victim networks with district, offence, and location relationships.
+- Reads dashboard metrics from `models/metrics.json` instead of hardcoded values.
+- Uses a random map sample to keep large datasets responsive.
+
+## Production and operations
 `docker compose up -d --build` runs the dashboard (gunicorn) plus a daily refresh job. Highlights:
 - **Authentication hooks:** `LARCHIVE_AUTH=none|local|package.module:ClassName`. Plug in your own backend by implementing one small class
   (`larchive/auth.py`). Roles: viewer < analyst < admin, enforced per page. Production refuses to start without authentication.
@@ -52,7 +68,7 @@ data/{raw,db,sample}/   models/   tests/   docs/
 - **Safe refresh:** new data and model are built beside the live ones and swapped in atomically; the app reloads by itself.
 - **Operations:** `/healthz`, structured JSON logs, security headers, CSRF-protected login with throttling, non-root container.
 
-## The dashboard (Phase 3)
+## The dashboard
 Dark, classified-terminal look with a sidebar and six views:
 - **Overview:** 30-day KPIs vs the previous period, incident map, crime mix, 12-month weekly trend.
 - **Hotspots:** density hotspots on a map with period / crime-type / hour filters, a ranked list, and a 24-hour profile for each.
@@ -66,7 +82,7 @@ Dark, classified-terminal look with a sidebar and six views:
 All colours live as variables at the top of `dashboard/assets/style.css`. On a restricted network the basemap tiles may not load;
 set `LARCHIVE_MAP_STYLE=white-bg`. For production: `gunicorn "larchive.dashboard.app:create_server()"`.
 
-## The model (Phase 2)
+## The forecast model
 - **Target:** expected number of violent incidents per district per hour (Poisson gradient boosting),
   trained on every district-hour including quiet ones. The prototype only saw crimes that had already
   happened, so it could not estimate risk.
@@ -79,7 +95,7 @@ set `LARCHIVE_MAP_STYLE=white-bg`. For production: `gunicorn "larchive.dashboard
 - **Hotspots:** 250 m grid density over the last year, merged with DBSCAN; the number of hotspots is
   found from the data. Each has a time-of-day profile.
 
-## Phase 2b: which forecast is worth showing?
+## Forecast comparison
 `python lar.py experiment` tests districts / community areas / beats at hourly, 6-hour and daily
 resolution, with base and extended features, on a held-out recent window. Each row reports skill over
 the historical-average baseline with a 95% bootstrap interval, so noise is not mistaken for signal.

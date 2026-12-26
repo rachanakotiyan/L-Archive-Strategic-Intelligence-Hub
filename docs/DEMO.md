@@ -44,6 +44,6 @@ Redeploy (Render: Manual Deploy -> Clear build cache & deploy). Or set `LARCHIVE
 
 ## Checklist before you share the link
 
-* Visit it yourself, check the Overview map loads and the banner shows.
+* Visit `/`, verify the landing page loads, then enter `/overview` and check the map.
 * Put the link in `url:` of `l-archive.md` and set `status: live`.
 * Take portfolio screenshots from the **real-data** instance, not from synthetic runs.
